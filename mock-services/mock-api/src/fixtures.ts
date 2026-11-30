@@ -429,6 +429,7 @@ const weddingMovie = movie(
 const weddingProject: ProjectCardResponse = {
   id: weddingId,
   title: "Anna & Mark's Wedding",
+  description: '',
   eventStart: '2026-10-31T15:00:00.000Z',
   eventEnd: '2026-11-01T02:00:00.000Z',
   consumables: consumables(80, 8 * 1024 ** 3),
@@ -464,6 +465,7 @@ const birthdayMovie = movie(
 const birthdayProject: ProjectCardResponse = {
   id: birthdayId,
   title: "Mom's 60th Birthday",
+  description: '',
   eventStart: '2026-11-15T17:00:00.000Z',
   eventEnd: '2026-11-15T23:00:00.000Z',
   consumables: consumables(70, 6 * 1024 ** 3),
@@ -499,6 +501,7 @@ const seaMovie = movie(
 const seaProject: ProjectCardResponse = {
   id: seaId,
   title: 'Summer by the Sea',
+  description: '',
   eventStart: '2026-08-14T10:00:00.000Z',
   eventEnd: '2026-08-17T20:00:00.000Z',
   consumables: consumables(75, 7 * 1024 ** 3),
