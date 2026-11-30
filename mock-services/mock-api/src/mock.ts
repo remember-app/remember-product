@@ -1,5 +1,6 @@
 import {
   createMockMontage,
+  createMockProject,
   linkFor,
   MOCK_PROJECT_ID,
   mockAccount,
@@ -153,6 +154,18 @@ export function mockResponse(method: string, path: string, body?: unknown): unkn
   }
 
   if (method === 'POST') {
+    if (url === '/projects') {
+      const title = typeof payload.title === 'string' ? payload.title.trim() : '';
+      if (!title) return undefined;
+      return createMockProject({
+        title,
+        description: typeof payload.description === 'string' ? payload.description : undefined,
+        eventStart:
+          typeof payload.eventStart === 'string' ? payload.eventStart : new Date().toISOString(),
+        eventEnd: typeof payload.eventEnd === 'string' ? payload.eventEnd : null,
+        storageBytes: typeof payload.storageBytes === 'number' ? payload.storageBytes : undefined,
+      });
+    }
     if (parts[0] === 'projects' && parts[2] === 'download-links') {
       const wanted = Array.isArray(payload.items) ? payload.items : [];
       const items = wanted.flatMap((entry) => {

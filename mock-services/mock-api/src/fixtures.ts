@@ -582,6 +582,49 @@ export const mockTemplates: MontageTemplateResponse[] = [
   template('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb08', 'Chronicle', 'A calm chronicle of the event in order.', 75, 'A calm chronicle of the event in order.', SEA_PHOTOS[8] ?? SEA_PHOTOS[0] ?? '', 1920, 1080),
 ];
 
+export function createMockProject(input: {
+  title: string;
+  description?: string;
+  eventStart: string;
+  eventEnd?: string | null;
+  storageBytes?: number;
+}): ProjectCardResponse {
+  const projectId = id();
+  const project: ProjectCardResponse = {
+    id: projectId,
+    title: input.title,
+    description: input.description ?? '',
+    eventStart: input.eventStart,
+    eventEnd: input.eventEnd ?? null,
+    consumables: consumables(90, input.storageBytes ?? 0),
+    itemCount: 0,
+    memberCount: 1,
+    sharedCount: 0,
+    songIds: [],
+    myRole: 'admin',
+    myContribution: 'not_started',
+    previewUrls: [],
+    members: [
+      {
+        userId: mockAccount.id,
+        username: mockAccount.username,
+        name: mockAccount.name,
+        avatarUrl: null,
+      },
+    ],
+  };
+  mockProjects.unshift(project);
+  mockBundles[projectId] = bundle(
+    project,
+    [member(mockAccount, 'admin', 40, 4 * 1024 ** 3)],
+    [],
+    [],
+    [],
+    [],
+  );
+  return project;
+}
+
 export const mockSongs: SongResponse[] = [
   {
     id: '14141414-1414-4414-8414-141414141414',
