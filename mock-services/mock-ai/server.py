@@ -1,3 +1,4 @@
+import itertools
 import json
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -13,6 +14,8 @@ SOUND = "Listen to the sound of a video"
 AUDIO = "Listen to the recording"
 MUSIC = "This is a music track"
 DIRECTOR = "You are the director"
+
+IDS = itertools.count(1)
 
 
 def _seconds(text: str) -> list[str]:
@@ -80,8 +83,6 @@ def _plan(text: str) -> dict:
 
 
 def _answer(text: str) -> dict:
-    if DIRECTOR in text:
-        return _plan(text)
     if FINAL_VIDEO in text:
         return {
             "summary": "Mock: a clip from the event.",
@@ -151,27 +152,129 @@ def _answer(text: str) -> dict:
     }
 
 
+def _text_of(content) -> str:
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        return "\n".join(
+            part.get("text", "")
+            for part in content
+            if isinstance(part, dict) and part.get("type") == "text"
+        )
+    return ""
+
+
+def _text(messages: list[dict]) -> str:
+    return "\n".join(_text_of(message.get("content")) for message in messages)
+
+
+def _last_tool(messages: list[dict]) -> str | None:
+    for message in reversed(messages):
+        if message.get("role") == "assistant" and message.get("tool_calls"):
+            function = message["tool_calls"][-1].get("function") or {}
+            return function.get("name")
+    return None
+
+
+def _director(messages: list[dict], text: str) -> dict:
+    finished = bool(messages) and messages[-1].get("role") == "tool"
+    if finished and _last_tool(messages) == "plan_update":
+        return {"content": "Mock: plan saved.", "tool_calls": []}
+    plan = _plan(text)
+    call = {
+        "index": 0,
+        "id": "call_mock",
+        "type": "function",
+        "function": {
+            "name": "plan_update",
+            "arguments": json.dumps({"commands": plan["commands"]}, ensure_ascii=False),
+        },
+    }
+    return {"content": None, "tool_calls": [call]}
+
+
+def _reply(messages: list[dict]) -> dict:
+    text = _text(messages)
+    if DIRECTOR in text:
+        return _director(messages, text)
+    return {"content": json.dumps(_answer(text), ensure_ascii=False), "tool_calls": []}
+
+
+def _usage(text: str, reply: dict) -> dict:
+    prompt = max(1, len(text) // 4)
+    answer = len(reply["content"] or "") + sum(
+        len(call["function"]["arguments"]) for call in reply["tool_calls"]
+    )
+    completion = max(1, answer // 4)
+    return {
+        "prompt_tokens": prompt,
+        "completion_tokens": completion,
+        "total_tokens": prompt + completion,
+        "cost": 0.0,
+        "prompt_tokens_details": {"cached_tokens": 0},
+        "completion_tokens_details": {"reasoning_tokens": 0},
+    }
+
+
 class Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         length = int(self.headers.get("Content-Length") or 0)
         body = self.rfile.read(length)
         try:
             request = json.loads(body or b"{}")
-            text = "\n".join(
-                part.get("text", "")
-                for part in request.get("input", [])
-                if part.get("type") == "text"
-            )
-            answer = json.dumps(_answer(text), ensure_ascii=False)
+            messages = request.get("messages") or []
+            reply = _reply(messages)
+            usage = _usage(_text(messages), reply)
         except Exception as exc:
-            self._send(400, {"error": str(exc)})
+            self._send(400, {"error": {"message": str(exc)}})
             return
-        usage = {
-            "total_input_tokens": max(1, len(text) // 4),
-            "total_output_tokens": max(1, len(answer) // 4),
+        if request.get("stream"):
+            self._stream(reply, usage, request.get("model"))
+        else:
+            self._send(200, self._payload(reply, usage, request.get("model")))
+
+    def _payload(self, reply: dict, usage: dict, model: str | None) -> dict:
+        message = {"role": "assistant", "content": reply["content"]}
+        if reply["tool_calls"]:
+            message["tool_calls"] = reply["tool_calls"]
+        return {
+            "id": f"mock-{next(IDS)}",
+            "object": "chat.completion",
+            "model": model,
+            "choices": [
+                {
+                    "index": 0,
+                    "message": message,
+                    "finish_reason": "tool_calls" if reply["tool_calls"] else "stop",
+                }
+            ],
+            "usage": usage,
         }
-        usage["total_tokens"] = usage["total_input_tokens"] + usage["total_output_tokens"]
-        self._send(200, {"output_text": answer, "usage": usage})
+
+    def _stream(self, reply: dict, usage: dict, model: str | None) -> None:
+        identifier = f"mock-{next(IDS)}"
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.send_header("Cache-Control", "no-cache")
+        self.end_headers()
+
+        def event(payload: dict) -> None:
+            data = json.dumps(payload, ensure_ascii=False).encode()
+            self.wfile.write(b"data: " + data + b"\n\n")
+            self.wfile.flush()
+
+        if reply["tool_calls"]:
+            delta = {
+                "role": "assistant",
+                "content": None,
+                "tool_calls": reply["tool_calls"],
+            }
+        else:
+            delta = {"role": "assistant", "content": reply["content"]}
+        event({"id": identifier, "model": model, "choices": [{"index": 0, "delta": delta}]})
+        event({"id": identifier, "model": model, "choices": [], "usage": usage})
+        self.wfile.write(b"data: [DONE]\n\n")
+        self.wfile.flush()
 
     def _send(self, status: int, payload: dict) -> None:
         data = json.dumps(payload, ensure_ascii=False).encode()
