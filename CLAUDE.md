@@ -32,7 +32,8 @@
 ## Локальный запуск
 - Инфраструктура: `docker compose -f docker-compose.infra.yml up -d` — общий S3 для всех проектов.
   Postgres — отдельный стоящий контейнер, тоже общий.
-- Бекенд: `make start` — настоящие API и монтаж; `make start HOST=<ip>` — с адресом для телефона.
+- Бекенд: `make start` — настоящие API и монтаж; адрес для телефона определяется сам,
+  `make start HOST=<ip>` — задать вручную.
 - Мок-бекенд: `make start-mock` — мок-API и монтаж с мок-ИИ. Моки на портах с семёркой
   (7300, 7801), поэтому работают рядом с настоящими.
 - Мобилка: `make start-mobile-local` — на localhost; `make start-mobile-network` — по локальной

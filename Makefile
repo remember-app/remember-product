@@ -1,4 +1,4 @@
-PUBLIC_HOST ?= localhost
+PUBLIC_HOST ?= $(shell ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null || echo localhost)
 MOCK ?= 0
 HOST ?=
 SONG ?=
