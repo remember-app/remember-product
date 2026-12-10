@@ -38,6 +38,7 @@
 - Мобилка: `make start-mobile-local` — на localhost; `make start-mobile-network` — по локальной
   сети (адрес из `HOST` или определяется сам); `MOCK=1` — на мок-API.
 - По отдельности: `make api`, `make montage`.
+- Параллельность воркера монтажа задаётся `WORKER_CONCURRENCY` (по умолчанию 3).
 - Отпечатки для уже загруженных кадров: `docker compose exec montage python -m src backfill` —
   считает по готовым миниатюрам, ничего не пересобирает.
 - Анализ песен: `make analyze-song SONG=<id>` — одной песни; `make analyze-songs` — всех из базы.

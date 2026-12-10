@@ -63,6 +63,7 @@ services:
       OPENROUTER_ENDPOINT: "${OPENROUTER_ENDPOINT:-}"
       AI_TIMEOUT_SECONDS: "${AI_TIMEOUT_SECONDS:-}"
       AI_STREAM: "${AI_STREAM:-}"
+      WORKER_CONCURRENCY: "${WORKER_CONCURRENCY:-3}"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     restart: unless-stopped
