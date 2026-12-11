@@ -7,10 +7,7 @@ PORT = 8080
 OVERLAP = 0.25
 
 PHOTO = "Look closely at the photo"
-VIDEO = "These are frames from one video"
-SEGMENT = "These are frames from one segment"
-FINAL_VIDEO = "descriptions of consecutive segments"
-SOUND = "Listen to the sound of a video"
+VIDEO = "This is a whole video from an event"
 AUDIO = "Listen to the recording"
 MUSIC = "This is a music track"
 DIRECTOR = "You are the director"
@@ -18,14 +15,16 @@ DIRECTOR = "You are the director"
 IDS = itertools.count(1)
 
 
-def _seconds(text: str) -> list[str]:
-    marker = "taken at seconds "
+def _duration(text: str) -> float:
+    marker = "It is "
     start = text.find(marker)
     if start < 0:
-        return []
-    end = text.find(". ", start)
-    chunk = text[start + len(marker) : end if end >= 0 else None]
-    return [one.strip() for one in chunk.split(",") if one.strip()]
+        return 10.0
+    end = text.find(" seconds", start)
+    try:
+        return float(text[start + len(marker) : end])
+    except (TypeError, ValueError):
+        return 10.0
 
 
 def _plan(text: str) -> dict:
@@ -83,21 +82,8 @@ def _plan(text: str) -> dict:
 
 
 def _answer(text: str) -> dict:
-    if FINAL_VIDEO in text:
-        return {
-            "summary": "Mock: a clip from the event.",
-            "description": "Mock: a detailed description of the clip.",
-            "scoreImportance": 5.0,
-            "tags": {"mock": "video"},
-        }
-    if SEGMENT in text:
-        return {
-            "context": "Mock: the event continues.",
-            "description": "Mock: a segment of the event.",
-            "scoreQuality": 5.0,
-            "tags": {"mock": "segment", "shotSize": "medium"},
-        }
     if VIDEO in text:
+        duration = _duration(text)
         return {
             "summary": "Mock: a clip from the event.",
             "description": "Mock: a detailed description of the clip.",
@@ -105,14 +91,13 @@ def _answer(text: str) -> dict:
             "scoreQuality": 5.0,
             "tags": {"mock": "video"},
             "frames": [
-                {"description": f"Mock: the frame at {second} seconds.", "tags": {"mock": "frame"}}
-                for second in _seconds(text)
+                {
+                    "secStart": 0.0,
+                    "secEnd": round(duration, 2),
+                    "description": "Mock: the whole clip.",
+                    "tags": {"mock": "frame"},
+                }
             ],
-        }
-    if SOUND in text:
-        return {
-            "description": "Mock: the sound of the event.",
-            "tags": {"mock": "sound"},
             "sounds": [],
             "words": [],
         }
