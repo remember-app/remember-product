@@ -1,6 +1,7 @@
-PUBLIC_HOST ?= $(shell ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null || echo localhost)
-MOCK ?= 0
 HOST ?=
+PUBLIC_HOST ?= $(shell ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null)
+NETWORK_HOST ?= $(or $(HOST),$(PUBLIC_HOST))
+MOCK ?= 0
 SONG ?=
 API_PORT = $(if $(filter 1,$(MOCK)),7300,3000)
 DEV_API_URL ?= https://api.remember-app.fun
@@ -8,13 +9,27 @@ BUILD ?= dev
 
 .DEFAULT_GOAL := start
 
-.PHONY: api montage start start-mock start-mobile-local start-mobile-network start-mobile-dev-stend db-fresh db-seed-essentials analyze-song analyze-songs
+.PHONY: api api-local montage start start-local start-mock start-mock-local start-mobile start-mobile-local start-mobile-dev-stend db-fresh db-seed-essentials analyze-song analyze-songs
 
+# Телефон ходит по локальной сети, поэтому без сетевого адреса мобилку по сети не поднимаем.
+require-host:
+	@test -n "$(NETWORK_HOST)" || { echo "no local network address (en0/en1); run with HOST=<ip>"; exit 1; }
+
+# По умолчанию API отдаёт ссылки на медиа по сетевому адресу — для телефона.
 api:
 	@if [ "$(MOCK)" = "1" ]; then \
 		docker compose up -d --build mock-api; \
 	else \
-		S3_PUBLIC_ENDPOINT=http://$(PUBLIC_HOST):9000 docker compose up -d --build api; \
+		test -n "$(NETWORK_HOST)" || { echo "no local network address (en0/en1); run with HOST=<ip>"; exit 1; }; \
+		S3_PUBLIC_ENDPOINT=http://$(NETWORK_HOST):9000 docker compose up -d --build api; \
+	fi
+
+# API под симулятор на этом же Mac: ссылки на медиа — на localhost.
+api-local:
+	@if [ "$(MOCK)" = "1" ]; then \
+		docker compose up -d --build mock-api; \
+	else \
+		docker compose up -d --build api; \
 	fi
 
 montage:
@@ -24,22 +39,28 @@ montage:
 		docker compose up -d --build montage; \
 	fi
 
-start:
-	$(MAKE) api montage PUBLIC_HOST=$(or $(HOST),$(PUBLIC_HOST))
+# По умолчанию — под телефон в локальной сети.
+start: api montage
 
-start-mock:
-	$(MAKE) api montage MOCK=1
+# Под локальный симулятор.
+start-local: api-local montage
 
+start-mock: MOCK=1
+start-mock: start
+
+start-mock-local: MOCK=1
+start-mock-local: start-local
+
+# По умолчанию — под телефон в локальной сети.
+start-mobile: require-host
+	cd projects/mobile && EXPO_PUBLIC_API_URL=http://$(NETWORK_HOST):$(API_PORT) \
+		EXPO_PUBLIC_API_SERVER_OVERRIDE=$(NETWORK_HOST) \
+		npx expo start --dev-client --lan
+
+# Под локальный симулятор.
 start-mobile-local:
 	cd projects/mobile && EXPO_PUBLIC_API_URL=http://localhost:$(API_PORT) \
 		npx expo start --dev-client --ios
-
-start-mobile-network:
-	@ip=$${HOST:-$$(ipconfig getifaddr en0 || ipconfig getifaddr en1)}; \
-	[ -n "$$ip" ] || { echo "no local network address (en0/en1)"; exit 1; }; \
-	cd projects/mobile && EXPO_PUBLIC_API_URL=http://$$ip:$(API_PORT) \
-		EXPO_PUBLIC_API_SERVER_OVERRIDE=$$ip \
-		npx expo start --dev-client --lan
 
 # Только Expo для телефона: API уже развёрнут в дев-контуре, локальный стенд не поднимаем.
 # BUILD=dev — экран разработки и __DEV__, BUILD=prod — продовский бандл без них.

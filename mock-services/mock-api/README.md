@@ -4,8 +4,8 @@
 но из заготовок: проекты, галереи, песни, шаблоны, монтажи, ролики, вход.
 
 Запуск отдельно: `make api MOCK=1`.
-Приложение с мок-API: `make start-mobile-local MOCK=1` или `make start-mobile-network MOCK=1`;
-мок-бекенд — `make start-mock`.
+Приложение с мок-API: `make start-mobile-local MOCK=1` или `make start-mobile MOCK=1`;
+мок-бекенд — `make start-mock` (под телефон) или `make start-mock-local` (под симулятор).
 
 Порты: реальный API — 3000, мок-API — 7300; так они могут работать одновременно.
 Мок AI — 7801.

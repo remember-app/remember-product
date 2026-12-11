@@ -32,12 +32,12 @@
 ## Локальный запуск
 - Инфраструктура: `docker compose -f docker-compose.infra.yml up -d` — общий S3 для всех проектов.
   Postgres — отдельный стоящий контейнер, тоже общий.
-- Бекенд: `make start` — настоящие API и монтаж; адрес для телефона определяется сам,
-  `make start HOST=<ip>` — задать вручную.
-- Мок-бекенд: `make start-mock` — мок-API и монтаж с мок-ИИ. Моки на портах с семёркой
-  (7300, 7801), поэтому работают рядом с настоящими.
-- Мобилка: `make start-mobile-local` — на localhost; `make start-mobile-network` — по локальной
-  сети (адрес из `HOST` или определяется сам); `MOCK=1` — на мок-API.
+- Бекенд: `make start` — настоящие API и монтаж под телефон в локальной сети; адрес определяется
+  сам, `make start HOST=<ip>` — задать вручную; `make start-local` — под локальный симулятор.
+- Мок-бекенд: `make start-mock` — мок-API и монтаж с мок-ИИ под телефон; `make start-mock-local` —
+  под симулятор. Моки на портах с семёркой (7300, 7801), поэтому работают рядом с настоящими.
+- Мобилка: `make start-mobile` — по локальной сети (по умолчанию); `make start-mobile-local` —
+  на localhost; `MOCK=1` — на мок-API.
 - По отдельности: `make api`, `make montage`.
 - Параллельность воркера монтажа задаётся `WORKER_CONCURRENCY` (по умолчанию 3).
 - Отпечатки для уже загруженных кадров: `docker compose exec montage python -m src backfill` —
