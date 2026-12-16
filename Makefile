@@ -3,13 +3,16 @@ PUBLIC_HOST ?= $(shell ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr 
 NETWORK_HOST ?= $(or $(HOST),$(PUBLIC_HOST))
 MOCK ?= 0
 SONG ?=
+PROJECT ?=
+SECONDS ?= 90
+WISH ?=
 API_PORT = $(if $(filter 1,$(MOCK)),7300,3000)
 DEV_API_URL ?= https://api.remember-app.fun
 BUILD ?= dev
 
 .DEFAULT_GOAL := start
 
-.PHONY: api api-local montage start start-local start-mock start-mock-local start-mobile start-mobile-local start-mobile-dev-stend db-fresh db-seed-essentials analyze-song analyze-songs
+.PHONY: api api-local montage start start-local start-mock start-mock-local start-mobile start-mobile-local start-mobile-dev-stend db-fresh db-seed-essentials analyze-song analyze-songs generate-song
 
 # Телефон ходит по локальной сети, поэтому без сетевого адреса мобилку по сети не поднимаем.
 require-host:
@@ -82,3 +85,8 @@ analyze-song:
 
 analyze-songs:
 	docker compose run --rm --build deploy-worker node scripts/dev/analyze-song.ts --all
+
+generate-song:
+	@test -n "$(PROJECT)" || { echo "usage: make generate-song PROJECT=<project-id> [SECONDS=90] [WISH=\"...\"]"; exit 1; }
+	docker compose run --rm --build -e S3_PUBLIC_ENDPOINT=http://localhost:9000 \
+		deploy-worker node scripts/dev/generate-song.ts "$(PROJECT)" "$(SECONDS)" "$(WISH)"
