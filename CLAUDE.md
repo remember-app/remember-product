@@ -54,7 +54,26 @@
 - Системный пользователь и первый инвайт создаются миграцией. Код инвайта случайный,
   взять его можно из базы: `select token from invites where kind = 'app'`.
 
-Во всех четырёх репозиториях работа идёт и сливается в `dev`; деплой дев-контура собирается из `dev`.
-`main` — под будущий боевой контур; без слова владельца никем не трогается.
+## Контуры и выкатка
+
+- Инфраструктура и выкатка — в отдельном репозитории `../../../IE-Antropov/infra`
+  (`/Users/kubik/IE-Antropov/infra`): GitOps для k3s-кластера на Hetzner, Argo CD, чарты в
+  `helm/`, приложения и Image Updater в `argocd-apps/`. Два контура Remember: `test-remember`
+  (namespace `test`) и `prod-remember` (namespace `prod`); у каждого свои Postgres и S3 в
+  `test-backing` и `prod-backing`.
+- Тестовый контур собирается из ветки `main`: пуш в `main` в `api` или `montage` запускает
+  сборку образа `test-<sha>` в ghcr; тег для `test-remember` пишет Argo CD Image Updater в
+  `helm/remember/.argocd-source-test-remember.yaml` в infra (пока ghcr отвечает 403 на список
+  тегов, теги доводятся там руками), затем Argo CD сам синхронизирует `test-remember`.
+- Продовый контур собирается из тега `v*`: тег в `api` или `montage` собирает образ `prod-<tag>`
+  и обновляет `prod-remember`.
+- Работа идёт в `dev`; для тестового контура `dev` сливается в `main`. Без слова владельца
+  `main` и теги не трогать.
+- Мобилка обновляется по воздуху через EAS Update: ручной workflow `mobile pipeline`
+  (`workflow_dispatch` в `.github/workflows/pipeline.yml`). `contour=test` публикует OTA в канал
+  `testflight` для `https://test-api.remember-app.fun`, `contour=prod` — в `production` для
+  `https://api.remember-app.fun`. `action=ota` — обновление JS по воздуху, `action=build` — новая
+  нативная сборка в TestFlight/App Store (когда меняется нативная часть), `action=metadata` —
+  метаданные магазина.
 
 Технические решения по MVP — в `architecture.md`.
