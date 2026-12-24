@@ -257,6 +257,7 @@ const item = (
       small: withSuffix(image, 'small'),
       middle: withSuffix(image, 'middle'),
     },
+    derive: null,
   };
 };
 

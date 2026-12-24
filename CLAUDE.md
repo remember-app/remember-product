@@ -37,7 +37,10 @@
 - Мок-бекенд: `make start-mock` — мок-API и монтаж с мок-ИИ под телефон; `make start-mock-local` —
   под симулятор. Моки на портах с семёркой (7300, 7801), поэтому работают рядом с настоящими.
 - Мобилка: `make start-mobile` — по локальной сети (по умолчанию); `make start-mobile-local` —
-  на localhost; `MOCK=1` — на мок-API.
+  на localhost; `MOCK=1` — на мок-API. Нативные правки к expo-image и expo-media-library лежат в
+  `projects/mobile/scripts/patch-native.mjs`; чтобы они попадали в сборку, эти два модуля собираются
+  из исходников (`expo.autolinking.buildFromSource` в `projects/mobile/package.json`) — после правок
+  нужен `pod install` и новая нативная сборка.
 - По отдельности: `make api`, `make montage`.
 - Параллельность воркера монтажа задаётся `WORKER_CONCURRENCY` (по умолчанию 3).
 - Отпечатки для уже загруженных кадров: `docker compose exec montage python -m src backfill` —
@@ -75,5 +78,16 @@
   `https://api.remember-app.fun`. `action=ota` — обновление JS по воздуху, `action=build` — новая
   нативная сборка в TestFlight/App Store (когда меняется нативная часть), `action=metadata` —
   метаданные магазина.
+
+## Версии
+
+- **API:** версия — `version` в `projects/api/package.json`; её отдаёт `/health`, приложение
+  показывает её с контуром из адреса API (`prod`, `test`, `local`). Поднимаем при выкатке
+  изменений в `main` или тегом `v*`: патч — исправления, минор — новые возможности. На тесте и
+  проде версия одна и та же; теги сборок и хеши в приложение не выводятся.
+- **Мобилка:** версия — `expo.version` в `projects/mobile/app.json`. `expo.version` меняем только
+  вместе с новой нативной сборкой; номер сборки вручную не трогаем — EAS (`appVersionSource:
+  remote`, `autoIncrement`) увеличивает его сам на каждом `action=build`. OTA (`action=ota`)
+  версию и номер сборки не меняет — это обновление JS поверх текущего нативного билда.
 
 Технические решения по MVP — в `architecture.md`.
