@@ -37,10 +37,13 @@
 - Мок-бекенд: `make start-mock` — мок-API и монтаж с мок-ИИ под телефон; `make start-mock-local` —
   под симулятор. Моки на портах с семёркой (7300, 7801), поэтому работают рядом с настоящими.
 - Мобилка: `make start-mobile` — по локальной сети (по умолчанию); `make start-mobile-local` —
-  на localhost; `MOCK=1` — на мок-API. Нативные правки к expo-image и expo-media-library лежат в
-  `projects/mobile/scripts/patch-native.mjs`; чтобы они попадали в сборку, эти два модуля собираются
-  из исходников (`expo.autolinking.buildFromSource` в `projects/mobile/package.json`) — после правок
-  нужен `pod install` и новая нативная сборка.
+  на localhost; `MOCK=1` — на мок-API. Правки в node_modules (нативные к expo-image,
+  expo-media-library — включая потоковое чтение ресурса фотобиблиотеки в файл, expo-video —
+  потоковый показ облачного видео, и expo-sharing — отправка нескольких файлов одним системным
+  листом, плюс проброс живой позиции страницы в react-native-gesture-image-viewer) лежат в
+  `projects/mobile/scripts/patch-native.mjs`; чтобы нативные попадали в сборку, эти модули
+  собираются из исходников (`expo.autolinking.buildFromSource` в `projects/mobile/package.json`) —
+  после правок нужен `pod install` и новая нативная сборка.
 - По отдельности: `make api`, `make montage`.
 - Параллельность воркера монтажа задаётся `WORKER_CONCURRENCY` (по умолчанию 3).
 - Отпечатки для уже загруженных кадров: `docker compose exec montage python -m src backfill` —
