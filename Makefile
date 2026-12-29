@@ -12,7 +12,7 @@ BUILD ?= dev
 
 .DEFAULT_GOAL := start
 
-.PHONY: api api-local montage start start-local start-mock start-mock-local start-mobile start-mobile-local start-mobile-dev-stend db-fresh db-seed-essentials analyze-song analyze-songs generate-song
+.PHONY: api api-local montage start start-local start-mock start-mock-local start-mobile start-mobile-local start-mobile-dev-stend start-mobile-test start-mobile-prod db-fresh db-seed-essentials analyze-song analyze-songs generate-song
 
 # Телефон ходит по локальной сети, поэтому без сетевого адреса мобилку по сети не поднимаем.
 require-host:
@@ -37,7 +37,7 @@ api-local:
 
 montage:
 	@if [ "$(MOCK)" = "1" ]; then \
-		OPENROUTER_ENDPOINT=http://mock-ai:8080/v1/chat/completions AI_STREAM=0 docker compose up -d --build mock-ai montage; \
+		OPENROUTER_ENDPOINT=http://mock-ai:8080/v1/chat/completions docker compose up -d --build mock-ai montage; \
 	else \
 		docker compose up -d --build montage; \
 	fi
@@ -71,6 +71,16 @@ start-mobile-dev-stend:
 	@case "$(BUILD)" in dev|prod) ;; *) echo "usage: make start-mobile-dev-stend BUILD=dev|prod"; exit 1;; esac; \
 	cd projects/mobile && EXPO_PUBLIC_API_URL=$(DEV_API_URL) \
 		npx expo start --dev-client --lan $(if $(filter prod,$(BUILD)),--no-dev --minify)
+
+# Только Expo под телефон против тестового контура.
+start-mobile-test:
+	cd projects/mobile && EXPO_PUBLIC_API_URL=https://test-api.remember-app.fun \
+		npx expo start --dev-client --lan --no-dev --minify
+
+# Только Expo под телефон против продового контура.
+start-mobile-prod:
+	cd projects/mobile && EXPO_PUBLIC_API_URL=https://api.remember-app.fun \
+		npx expo start --dev-client --lan --no-dev --minify
 
 db-fresh:
 	docker exec postgres sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -c "drop schema public cascade; create schema public;"'
