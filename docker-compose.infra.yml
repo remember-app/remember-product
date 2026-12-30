@@ -1,0 +1,46 @@
+# Общая локальная инфраструктура Remember: Postgres и S3 (Garage).
+# Параметры совпадают со значениями по умолчанию в docker-compose.yml.
+name: remember-infra
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: remember
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d remember"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  s3:
+    image: dxflrs/garage:v2.6.0
+    container_name: garage
+    command: ["/garage", "server", "--single-node", "--default-access-key", "--default-bucket"]
+    environment:
+      GARAGE_DEFAULT_ACCESS_KEY: remember
+      GARAGE_DEFAULT_SECRET_KEY: "${S3_SECRET_ACCESS_KEY:-remember-secret}"
+      GARAGE_DEFAULT_BUCKET: remember
+    volumes:
+      - ./garage.toml:/etc/garage.toml:ro
+      - garage-data:/var/lib/garage
+    ports:
+      - "9000:3900"
+    healthcheck:
+      test: ["CMD", "/garage", "health", "-q"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  garage-data:
